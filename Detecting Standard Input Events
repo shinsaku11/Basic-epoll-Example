@@ -1,0 +1,49 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/epoll.h>
+
+int main(void)
+{
+    int epfd;
+    int sts;
+    struct epoll_event ev;
+    struct epoll_event events[10];
+
+    epfd = epoll_create1(0);
+    if (epfd < 0) {
+        perror("epoll_create1");
+        return 1;
+    }
+
+    ev.events = EPOLLIN;
+    ev.data.fd = STDIN_FILENO;
+
+    if (epoll_ctl(epfd, EPOLL_CTL_ADD, STDIN_FILENO, &ev) < 0) {
+        perror("epoll_ctl");
+        close(epfd);
+        return 1;
+    }
+
+    printf("Type somethinig withn 5 seconds \n");
+
+    sts = epoll_wait(epfd, events, 10, 5000);
+
+    if (sts < 0) {
+        perror("epoll_wait");
+        close(epfd);
+        return 1;
+    }
+
+    if (sts == 0) {
+        printf("Timeout\n");
+        close(epfd);
+        return 0;
+    }
+
+    if (events[0].data.fd == STDIN_FILENO) {
+        printf("入力イベントが来ました。\n");
+    }
+
+    close(epfd);
+    return 0;
+}
